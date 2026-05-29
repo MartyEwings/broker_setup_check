@@ -1,48 +1,63 @@
 {
-  "name": "martinewings-broker_setup_check",
-  "version": "0.1.0",
-  "author": "martinewings",
-  "summary": "",
+  "name": "martyewings-broker_setup_check",
+  "version": "0.2.0",
+  "author": "MartyEwings",
+  "summary": "Determines if the compilers in a PE installation have a correctly configured pxp-agent",
   "license": "Apache-2.0",
-  "source": "",
+  "source": "https://github.com/MartyEwings/broker_setup_check",
+  "issues_url": "https://github.com/MartyEwings/broker_setup_check/issues",
   "dependencies": [
 
   ],
   "operatingsystem_support": [
     {
+      "operatingsystem": "RedHat",
+      "operatingsystemrelease": [
+        "8",
+        "9"
+      ]
+    },
+    {
       "operatingsystem": "CentOS",
       "operatingsystemrelease": [
-        "7"
+        "8",
+        "9"
       ]
     },
     {
       "operatingsystem": "OracleLinux",
       "operatingsystemrelease": [
-        "7"
+        "8",
+        "9"
       ]
     },
     {
-      "operatingsystem": "RedHat",
+      "operatingsystem": "AlmaLinux",
       "operatingsystemrelease": [
-        "8"
+        "8",
+        "9"
       ]
     },
     {
-      "operatingsystem": "Scientific",
+      "operatingsystem": "Rocky",
       "operatingsystemrelease": [
-        "7"
+        "8",
+        "9"
       ]
     },
     {
       "operatingsystem": "Debian",
       "operatingsystemrelease": [
-        "10"
+        "11",
+        "12"
       ]
     },
     {
       "operatingsystem": "Ubuntu",
       "operatingsystemrelease": [
-        "18.04"
+        "20.04",
+        "22.04",
+        "24.04"
       ]
     },
     {
@@ -55,10 +70,10 @@
   "requirements": [
     {
       "name": "puppet",
-      "version_requirement": ">= 6.21.0 < 9.0.0"
+      "version_requirement": ">= 7.0.0 < 10.0.0"
     }
   ],
-  "pdk-version": "3.0.0.pre (1)",
+  "pdk-version": "3.4.0",
   "template-url": "pdk-default#main",
-  "template-ref": "heads/main-0-g9675180"
+  "template-ref": "tags/3.4.0-0-gd3cc13f"
 }
