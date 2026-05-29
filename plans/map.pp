@@ -32,13 +32,15 @@ plan broker_setup_check::map() {
 
   # --- Probes (read-only) ---
   $probe_targets = ($primaries + $compilers + $databases).unique
-  $broker_rs = run_task('broker_setup_check::get_agent_broker',  $probe_targets, '_catch_errors' => true)
-  $puppet_rs = run_task('broker_setup_check::get_puppet_conf',   $probe_targets, '_catch_errors' => true)
-  $pdb_rs    = run_task('broker_setup_check::get_puppetdb_conf', $probe_targets, '_catch_errors' => true)
+  $broker_rs = run_task('broker_setup_check::get_agent_broker',    $probe_targets, '_catch_errors' => true)
+  $puppet_rs = run_task('broker_setup_check::get_puppet_conf',     $probe_targets, '_catch_errors' => true)
+  $pdb_rs    = run_task('broker_setup_check::get_puppetdb_conf',   $probe_targets, '_catch_errors' => true)
+  $status_rs = run_task('broker_setup_check::get_status_services', $probe_targets, '_catch_errors' => true)
 
   $broker_by = $broker_rs.reduce({}) |$m, $r| { $m + { $r.target.name => $r } }
   $puppet_by = $puppet_rs.reduce({}) |$m, $r| { $m + { $r.target.name => $r } }
   $pdb_by    = $pdb_rs.reduce({})    |$m, $r| { $m + { $r.target.name => $r } }
+  $status_by = $status_rs.reduce({}) |$m, $r| { $m + { $r.target.name => $r } }
 
   # --- Expected endpoints (any primary node is a valid target; covers HA replicas) ---
   $exp_pcp     = $primaries.map |$p| { "wss://${p}:8142/pcp2/" }
@@ -87,7 +89,7 @@ plan broker_setup_check::map() {
     [$pcp_edge, $server_edge, $pdb_edge]
   }.flatten
 
-  # --- Compose node list with role per name ---
+  # --- Compose node list with role and live service health ---
   $nodes = ($primaries + $compilers + $databases).unique.map |$n| {
     $role = case $n {
       $primaries: { 'primary' }
@@ -96,7 +98,15 @@ plan broker_setup_check::map() {
       $databases: { 'pe_postgres' }
       default:    { 'unknown' }
     }
-    $node = { 'name' => $n, 'role' => $role }
+    $st = $status_by[$n]
+    if $st and $st.ok {
+      $services = $st.value['services']
+      $errors   = $st.value['errors']
+    } else {
+      $services = {}
+      $errors   = {}
+    }
+    $node = { 'name' => $n, 'role' => $role, 'services' => $services, 'errors' => $errors }
     $node
   }
 

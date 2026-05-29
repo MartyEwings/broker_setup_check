@@ -2,13 +2,16 @@
 #
 # Model shape:
 #   {
-#     'nodes' => [ { 'name' => String, 'role' => String }, ... ],
+#     'nodes' => [ { 'name' => String, 'role' => String,
+#                    'services' => Hash, 'errors' => Hash }, ... ],
 #     'edges' => [ { 'from' => String, 'kind' => String,
 #                    'valid' => Boolean, 'actual' => Array, 'expected' => Array }, ... ],
 #   }
 #
 # Returns a `flowchart LR` block with primary/compiler/db node classes and
 # linkStyle entries colouring each edge green (valid) or red-dashed (drift).
+# When a node carries a non-empty `services` hash, services whose state is
+# not `running` are surfaced as `DEGRADED: svc=state` in the node label.
 function broker_setup_check::render_mermaid(Hash $model) >> String {
   $node_lines = $model['nodes'].map |$n| {
     $id = broker_setup_check::mermaid_id($n['name'])
@@ -29,7 +32,21 @@ function broker_setup_check::render_mermaid(Hash $model) >> String {
       $close = ']'
       $class = 'compiler'
     }
-    "  ${id}${open}\"${n['name']}<br/>(${n['role']})\"${close}:::${class}"
+
+    $services = $n['services']
+    if $services and ! $services.empty {
+      $degraded = $services.filter |$k, $v| { $v != 'running' }
+      if $degraded.empty {
+        $health_line = ''
+      } else {
+        $parts = $degraded.map |$k, $v| { "${k}=${v}" }
+        $health_line = "<br/>DEGRADED: ${parts.join(', ')}"
+      }
+    } else {
+      $health_line = ''
+    }
+
+    "  ${id}${open}\"${n['name']}<br/>(${n['role']})${health_line}\"${close}:::${class}"
   }.join("\n")
 
   $edge_acc = $model['edges'].reduce({ 'lines' => [], 'styles' => [], 'i' => 0 }) |$acc, $e| {

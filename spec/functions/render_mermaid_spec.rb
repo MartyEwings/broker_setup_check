@@ -66,4 +66,47 @@ describe 'broker_setup_check::render_mermaid' do
     expect(result).to include('classDef legacy')
     expect(result).to include('classDef db')
   end
+
+  context 'with a services hash on a node (Phase 2 live-health)' do
+    let(:model_all_running) do
+      {
+        'nodes' => [
+          {
+            'name'     => 'primary.pe.local',
+            'role'     => 'primary',
+            'services' => { 'puppetserver' => 'running', 'puppetdb-status' => 'running' },
+          },
+        ],
+        'edges' => [],
+      }
+    end
+
+    let(:model_one_degraded) do
+      {
+        'nodes' => [
+          {
+            'name'     => 'primary.pe.local',
+            'role'     => 'primary',
+            'services' => { 'puppetserver' => 'running', 'puppetdb-status' => 'error' },
+          },
+        ],
+        'edges' => [],
+      }
+    end
+
+    it 'adds no DEGRADED line when all services are running' do
+      result = described_function.execute(model_all_running)
+      expect(result).not_to include('DEGRADED')
+    end
+
+    it 'lists the non-running services on a degraded node' do
+      result = described_function.execute(model_one_degraded)
+      expect(result).to include('DEGRADED: puppetdb-status=error')
+    end
+
+    it 'leaves nodes without a services field unchanged (Phase 1 backward compat)' do
+      result = described_function.execute(healthy_model)
+      expect(result).not_to include('DEGRADED')
+    end
+  end
 end
