@@ -28,7 +28,8 @@ The module ships two Bolt plans:
   read-only probes against every PE infra node, and renders a Mermaid diagram
   showing every compiler ↔ primary connection (PCP, Puppet Server, PuppetDB)
   with edges coloured by whether the live configuration matches the expected
-  topology.
+  topology. Also probes each node's `/status/v1/services` endpoints so the
+  diagram highlights services that are running in a non-`running` state.
 
 ## Requirements
 
@@ -58,7 +59,8 @@ bolt plan run broker_setup_check::map
 
 Discovers every node carrying a `pe_status_check_role` fact (primary,
 pe_compiler, legacy_compiler, pe_postgres), probes each for its PCP, Puppet
-Server, and PuppetDB configuration, and returns
+Server, and PuppetDB configuration, queries `/status/v1/services` on each
+node for live service health, and returns
 `{ diagram: <mermaid string>, model: <structured topology> }`. The plan also
 prints the Mermaid block to the plan log so you can drop it directly into a
 GitHub issue, GitLab ticket, or Markdown report.
@@ -92,3 +94,9 @@ flowchart LR
 
 Green solid edges = configured as expected. Red dashed edges = drift; the
 edge label shows the value the agent currently reports.
+
+When a node has one or more services in a non-`running` state, the node
+label gains a `DEGRADED: svc=state` line — for example,
+`primary.pe.local<br/>(primary)<br/>DEGRADED: puppetdb-status=error`. Ports
+that don't respond (typical on compilers, which don't run console-services
+or orchestrator) are silently elided and don't count as drift.

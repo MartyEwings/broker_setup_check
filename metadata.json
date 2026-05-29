@@ -1,6 +1,6 @@
 {
   "name": "martyewings-broker_setup_check",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": "MartyEwings",
   "summary": "Determines if the compilers in a PE installation have a correctly configured pxp-agent",
   "license": "Apache-2.0",
